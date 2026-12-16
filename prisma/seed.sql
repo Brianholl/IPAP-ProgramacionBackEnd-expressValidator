@@ -91,3 +91,9 @@ INSERT INTO pedidos_detalle (id_pedido, id_producto, cantidad, precio_unitario, 
 INSERT INTO pedidos_detalle (id_pedido, id_producto, cantidad, precio_unitario, subtotal) VALUES
 (5, 5, 10, 1450.00, 14500.00),
 (5, 7, 5, 2230.00, 11150.00);
+
+-- Usuarios de la API (capa de seguridad). Se guarda el hash bcrypt, nunca la contraseña.
+-- admin@distribuidora.com / Admin-2026!       empleado@distribuidora.com / Empleado-2026!
+INSERT INTO usuarios (id, email, password_hash, rol) VALUES
+(1, 'admin@distribuidora.com', '$2b$12$essydd11LqmB/EG8r7jKKONZ2ouGCPIf/eRqioC.5wonwX1P0WvZ.', 'admin'),
+(2, 'empleado@distribuidora.com', '$2b$12$87yzrLeTSBzKJf8/9e4w5u9DWNlwc2HJXxETnjjH3Y9ZhnJutjkju', 'empleado');

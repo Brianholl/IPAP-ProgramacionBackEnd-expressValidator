@@ -127,3 +127,18 @@ model PedidoDetalle {
   @@index([id_producto])
   @@map("pedidos_detalle")
 }
+
+// capa de seguridad: cuentas para entrar a la API
+enum Rol {
+  admin
+  empleado
+}
+
+model Usuario {
+  id            Int    @id @default(autoincrement())
+  email         String @unique @db.VarChar(100)
+  password_hash String @db.VarChar(60) // bcrypt siempre da 60 caracteres
+  rol           Rol    @default(empleado)
+
+  @@map("usuarios")
+}

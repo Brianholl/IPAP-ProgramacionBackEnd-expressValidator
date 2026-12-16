@@ -141,6 +141,17 @@ ALTER TABLE `pedidos_detalle` ADD CONSTRAINT `fk_detalle_pedido` FOREIGN KEY (`i
 -- AddForeignKey
 ALTER TABLE `pedidos_detalle` ADD CONSTRAINT `fk_detalle_producto` FOREIGN KEY (`id_producto`) REFERENCES `productos`(`id`) ON DELETE RESTRICT ON UPDATE CASCADE;
 
+-- CreateTable
+CREATE TABLE `usuarios` (
+    `id` INTEGER NOT NULL AUTO_INCREMENT,
+    `email` VARCHAR(100) NOT NULL,
+    `password_hash` VARCHAR(60) NOT NULL,
+    `rol` ENUM('admin', 'empleado') NOT NULL DEFAULT 'empleado',
+
+    UNIQUE INDEX `usuarios_email_key`(`email`),
+    PRIMARY KEY (`id`)
+) DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci;
+
 -- checks (prisma no los tiene en el schema)
 ALTER TABLE `productos` ADD CONSTRAINT `chk_productos_precio` CHECK (`precio` >= 0),
                         ADD CONSTRAINT `chk_productos_stock` CHECK (`stock` >= 0);
@@ -241,3 +252,9 @@ INSERT INTO pedidos_detalle (id_pedido, id_producto, cantidad, precio_unitario, 
 INSERT INTO pedidos_detalle (id_pedido, id_producto, cantidad, precio_unitario, subtotal) VALUES
 (5, 5, 10, 1450.00, 14500.00),
 (5, 7, 5, 2230.00, 11150.00);
+
+-- Usuarios de la API (capa de seguridad). Se guarda el hash bcrypt, nunca la contraseña.
+-- admin@distribuidora.com / Admin-2026!       empleado@distribuidora.com / Empleado-2026!
+INSERT INTO usuarios (id, email, password_hash, rol) VALUES
+(1, 'admin@distribuidora.com', '$2b$12$essydd11LqmB/EG8r7jKKONZ2ouGCPIf/eRqioC.5wonwX1P0WvZ.', 'admin'),
+(2, 'empleado@distribuidora.com', '$2b$12$87yzrLeTSBzKJf8/9e4w5u9DWNlwc2HJXxETnjjH3Y9ZhnJutjkju', 'empleado');

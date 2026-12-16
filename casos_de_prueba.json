@@ -3,8 +3,9 @@
   "materia": "Programación Backend",
   "trabajoPractico": "TP N° 6 - Implementación de TypeScript y ORM Prisma",
   "alumno": "Brian Iván Hollweg",
-  "descripcion": "Correr en orden con la base recién importada. Los POST crean datos que se usan después y al final se borran.",
-  "baseUrl": "http://localhost:3000",
+  "descripcion": "Correr en orden con la base recién importada (incluye los usuarios admin y empleado). Los POST crean datos que se usan después y al final se borran.",
+  "baseUrl": "http://localhost:3055",
+  "autenticacion": "Primero correr TC-S01 y TC-S02 y guardar los tokens. Salvo TC-01, TC-02 y los que traen \"headers\", todos los casos se mandan con Authorization: Bearer {{tokenAdmin}}.",
   "casos": [
     {
       "id": "TC-01",
@@ -21,6 +22,209 @@
       "metodo": "GET",
       "endpoint": "/no-existe",
       "estadoEsperado": 404
+    },
+    {
+      "id": "TC-S01",
+      "categoria": "Seguridad",
+      "descripcion": "Login del admin (guardar el token como tokenAdmin)",
+      "metodo": "POST",
+      "endpoint": "/auth/login",
+      "headers": {},
+      "body": {
+        "email": "admin@distribuidora.com",
+        "password": "Admin-2026!"
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-S02",
+      "categoria": "Seguridad",
+      "descripcion": "Login del empleado (guardar el token como tokenEmpleado)",
+      "metodo": "POST",
+      "endpoint": "/auth/login",
+      "headers": {},
+      "body": {
+        "email": "empleado@distribuidora.com",
+        "password": "Empleado-2026!"
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-S03",
+      "categoria": "Seguridad",
+      "descripcion": "Login con contraseña incorrecta",
+      "metodo": "POST",
+      "endpoint": "/auth/login",
+      "headers": {},
+      "body": {
+        "email": "admin@distribuidora.com",
+        "password": "otra-clave"
+      },
+      "estadoEsperado": 401
+    },
+    {
+      "id": "TC-S04",
+      "categoria": "Seguridad",
+      "descripcion": "Login con email inexistente (mismo mensaje que contraseña incorrecta)",
+      "metodo": "POST",
+      "endpoint": "/auth/login",
+      "headers": {},
+      "body": {
+        "email": "nadie@distribuidora.com",
+        "password": "otra-clave"
+      },
+      "estadoEsperado": 401
+    },
+    {
+      "id": "TC-S05",
+      "categoria": "Seguridad",
+      "descripcion": "Login con datos inválidos",
+      "metodo": "POST",
+      "endpoint": "/auth/login",
+      "headers": {},
+      "body": {
+        "email": "no-es-un-email",
+        "password": ""
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-S06",
+      "categoria": "Seguridad",
+      "descripcion": "Ruta privada sin token",
+      "metodo": "GET",
+      "endpoint": "/productos",
+      "headers": {},
+      "estadoEsperado": 401
+    },
+    {
+      "id": "TC-S07",
+      "categoria": "Seguridad",
+      "descripcion": "Ruta privada con token mal formado",
+      "metodo": "GET",
+      "endpoint": "/productos",
+      "headers": {
+        "Authorization": "Bearer token-trucho"
+      },
+      "estadoEsperado": 401
+    },
+    {
+      "id": "TC-S08",
+      "categoria": "Seguridad",
+      "descripcion": "Perfil del usuario logueado",
+      "metodo": "GET",
+      "endpoint": "/auth/perfil",
+      "headers": {
+        "Authorization": "Bearer {{tokenEmpleado}}"
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-S09",
+      "categoria": "Seguridad",
+      "descripcion": "Empleado consulta productos",
+      "metodo": "GET",
+      "endpoint": "/productos",
+      "headers": {
+        "Authorization": "Bearer {{tokenEmpleado}}"
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-S10",
+      "categoria": "Seguridad",
+      "descripcion": "Empleado intenta borrar un producto",
+      "metodo": "DELETE",
+      "endpoint": "/productos/1",
+      "headers": {
+        "Authorization": "Bearer {{tokenEmpleado}}"
+      },
+      "estadoEsperado": 403
+    },
+    {
+      "id": "TC-S11",
+      "categoria": "Seguridad",
+      "descripcion": "Empleado intenta ver el informe de ventas",
+      "metodo": "GET",
+      "endpoint": "/informes/ventas",
+      "headers": {
+        "Authorization": "Bearer {{tokenEmpleado}}"
+      },
+      "estadoEsperado": 403
+    },
+    {
+      "id": "TC-S12",
+      "categoria": "Seguridad",
+      "descripcion": "Empleado intenta registrar un usuario",
+      "metodo": "POST",
+      "endpoint": "/auth/registro",
+      "headers": {
+        "Authorization": "Bearer {{tokenEmpleado}}"
+      },
+      "body": {
+        "email": "otro@distribuidora.com",
+        "password": "Otro-2026!"
+      },
+      "estadoEsperado": 403
+    },
+    {
+      "id": "TC-S13",
+      "categoria": "Seguridad",
+      "descripcion": "Admin registra un usuario con contraseña corta",
+      "metodo": "POST",
+      "endpoint": "/auth/registro",
+      "headers": {
+        "Authorization": "Bearer {{tokenAdmin}}"
+      },
+      "body": {
+        "email": "corto@distribuidora.com",
+        "password": "123"
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-S14",
+      "categoria": "Seguridad",
+      "descripcion": "Admin registra un usuario empleado",
+      "metodo": "POST",
+      "endpoint": "/auth/registro",
+      "headers": {
+        "Authorization": "Bearer {{tokenAdmin}}"
+      },
+      "body": {
+        "email": "vendedor@distribuidora.com",
+        "password": "Vendedor-2026!",
+        "rol": "empleado"
+      },
+      "estadoEsperado": 201
+    },
+    {
+      "id": "TC-S15",
+      "categoria": "Seguridad",
+      "descripcion": "Registrar un email que ya existe",
+      "metodo": "POST",
+      "endpoint": "/auth/registro",
+      "headers": {
+        "Authorization": "Bearer {{tokenAdmin}}"
+      },
+      "body": {
+        "email": "vendedor@distribuidora.com",
+        "password": "Vendedor-2026!"
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-S16",
+      "categoria": "Seguridad",
+      "descripcion": "El usuario nuevo puede iniciar sesión",
+      "metodo": "POST",
+      "endpoint": "/auth/login",
+      "headers": {},
+      "body": {
+        "email": "vendedor@distribuidora.com",
+        "password": "Vendedor-2026!"
+      },
+      "estadoEsperado": 200
     },
     {
       "id": "TC-03",

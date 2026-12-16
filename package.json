@@ -23,16 +23,20 @@
   "dependencies": {
     "@prisma/adapter-mariadb": "^7.10.1",
     "@prisma/client": "^7.10.1",
+    "bcrypt": "^6.0.0",
     "cors": "^2.8.6",
     "dotenv": "^18.0.8",
     "express": "^5.3.0",
     "express-validator": "^7.3.2",
+    "jsonwebtoken": "^9.0.3",
     "mariadb": "^3.5.4",
     "morgan": "^1.12.1"
   },
   "devDependencies": {
+    "@types/bcrypt": "^6.0.0",
     "@types/cors": "^2.8.19",
     "@types/express": "^5.0.6",
+    "@types/jsonwebtoken": "^9.0.10",
     "@types/morgan": "^1.9.10",
     "@types/node": "^26.6.5",
     "prisma": "^7.10.1",
@@ -42,6 +46,7 @@
   "allowScripts": {
     "esbuild@0.28.2": true,
     "@prisma/engines@7.10.1": true,
-    "prisma@7.10.1": true
+    "prisma@7.10.1": true,
+    "bcrypt@6.0.0": true
   }
 }

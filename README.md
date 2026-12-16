@@ -15,12 +15,14 @@ cp .env.example .env
 ```
 
 En el `.env` hay que poner el usuario y la clave de MySQL (`DATABASE_URL` lo usa Prisma y `DB_HOST`, `DB_USER`, etc. el pool de la aplicación).
+También hay que poner un `JWT_SECRET` de al menos 32 caracteres (`openssl rand -hex 32`); si falta, la API no arranca.
 
 Para crear la base importamos `database.sql` (con XAMPP desde phpMyAdmin o con `mysql -u root -p < database.sql`).
 Después:
 
 ```bash
 npx prisma migrate resolve --applied 20261021142438_inicial
+npx prisma migrate resolve --applied 20261216120000_usuarios
 npx prisma generate
 npm run start:dev
 ```
@@ -52,6 +54,9 @@ Usa `morgan` para ver las peticiones en la consola y `cors`.
 El diagrama está en `esquema_relacional.jpg`.
 
 ## Endpoints
+
+Salvo `GET /` y `POST /auth/login`, todos piden `Authorization: Bearer <token>` (ver Capa de seguridad).
+
 
 Todos tienen GET, GET por id, POST, PUT, PATCH y DELETE, y `/estadisticas/resumen`.
 
@@ -97,3 +102,37 @@ Igual que en la Unidad 4:
 - `src/middleware/validaDatos.ts`: si `validationResult` trae errores responde **400** con `{ errors: [...] }`.
 - En las rutas: `router.post('/', checkSchema(clienteValidationSchema, ['body']), validaDatos, controlador)`.
 - Los controladores siguen con sus chequeos (ids, items del pedido, filtros) como segunda barrera.
+
+## Capa de seguridad (bcrypt + JWT)
+
+Lo de la Unidad 7:
+
+- Tabla `usuarios` (`email`, `password_hash`, `rol` admin o empleado), migración `20261216120000_usuarios`.
+- **bcrypt**: la contraseña se guarda como hash (`bcrypt.hash` con 12 rondas) y en el login se verifica con `bcrypt.compare`. Nunca se guarda ni se devuelve la contraseña ni el hash.
+- **JWT** (`jsonwebtoken`): el login devuelve un token HS256 que dura 1 hora, con `sub` (id del usuario), `rol`, `iss` y `aud`. Al verificarlo se fija el algoritmo, el emisor y la audiencia.
+- `src/middleware/auth.ts`: `autenticar` (401 si falta el token o no es válido), `permitirRoles` (403 si el rol no alcanza) y `soloAdminModifica`.
+- El login responde lo mismo si el email no existe o si la contraseña está mal, así no se puede averiguar qué cuentas hay.
+
+| Ruta | Anónimo | Empleado | Admin |
+|---|---|---|---|
+| `GET /`, `POST /auth/login` | sí | sí | sí |
+| `GET /auth/perfil` | no | sí | sí |
+| `POST /auth/registro` | no | no | sí |
+| GET de cualquier recurso | no | sí | sí |
+| `/clientes` y `/pedidos` (alta, modificación y baja) | no | sí | sí |
+| alta, modificación y baja de categorías, proveedores, productos, empleados y compañías de envío | no | no | sí |
+| `/informes/ventas` | no | no | sí |
+
+Usuarios de prueba (están en `database.sql` y en `prisma/seed.sql`):
+
+- `admin@distribuidora.com` / `Admin-2026!`
+- `empleado@distribuidora.com` / `Empleado-2026!`
+
+```bash
+curl -X POST localhost:3000/auth/login -H 'Content-Type: application/json' \
+  -d '{"email":"admin@distribuidora.com","password":"Admin-2026!"}'
+# {"token":"eyJ...","rol":"admin"}
+curl localhost:3000/productos -H 'Authorization: Bearer eyJ...'
+```
+
+Los casos de seguridad son `TC-S01` a `TC-S16` en `casos_de_prueba.json`.
