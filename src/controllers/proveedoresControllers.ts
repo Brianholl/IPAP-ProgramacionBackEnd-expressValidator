@@ -2,13 +2,15 @@ import type { Request, Response, NextFunction } from 'express';
 import ProveedoresModel from '../models/proveedoresModels.js';
 import { ErrorHttp } from '../middleware/errores.js';
 import { leerId, exigirCampos, tomarCampos, camposParciales } from '../utils/validaciones.js';
+import { verInactivos } from '../utils/estado.js';
 
-const CAMPOS = ['nombre_empresa', 'contacto', 'telefono', 'email', 'direccion', 'cuit'];
+const CAMPOS = ['nombre_empresa', 'contacto', 'telefono', 'email', 'direccion', 'localidad', 'codigo_postal', 'id_provincia', 'cuit'];
 
 class ProveedoresController {
   async consultar(req: Request, res: Response, next: NextFunction) {
     try {
-      res.status(200).json(await ProveedoresModel.obtenerTodos({ nombre: req.query.nombre as string }));
+      const { nombre, provincia } = req.query as Record<string, string>;
+      res.status(200).json(await ProveedoresModel.obtenerTodos({ nombre, provincia, incluirInactivos: verInactivos(req) }));
     } catch (err) {
       next(err);
     }

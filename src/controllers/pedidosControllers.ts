@@ -13,6 +13,21 @@ const validarEstado = (estado: unknown) => {
   return estado as EstadoPedido | undefined;
 };
 
+// autorización por recurso: el empleado carga pedidos a su nombre (sale del token);
+// el admin elige el empleado en el body
+const empleadoDelPedido = (req: Request) => {
+  if (req.usuario?.rol !== 'empleado') {
+    exigirCampos(req.body, ['id_empleado']);
+    return leerId(req.body.id_empleado);
+  }
+  const propio = req.usuario.idEmpleado;
+  if (!propio) throw new ErrorHttp(403, 'Tu cuenta no está vinculada a un empleado');
+  if (req.body.id_empleado !== undefined && Number(req.body.id_empleado) !== propio) {
+    throw new ErrorHttp(403, 'Solo podés cargar pedidos a tu nombre');
+  }
+  return propio;
+};
+
 class PedidosController {
   // GET /pedidos
   async consultar(req: Request, res: Response, next: NextFunction) {
@@ -49,7 +64,7 @@ class PedidosController {
 
   async ingresar(req: Request, res: Response, next: NextFunction) {
     try {
-      exigirCampos(req.body, ['numero_factura', 'id_cliente', 'id_empleado', 'id_compania_envio', 'items']);
+      exigirCampos(req.body, ['numero_factura', 'id_cliente', 'id_compania_envio', 'items']);
       const { items } = req.body;
       if (!Array.isArray(items) || items.length === 0) {
         throw new ErrorHttp(400, 'El pedido debe tener al menos un producto en "items"');
@@ -64,7 +79,7 @@ class PedidosController {
       const pedido = await PedidosModel.crear({
         numero_factura: req.body.numero_factura,
         id_cliente: leerId(req.body.id_cliente),
-        id_empleado: leerId(req.body.id_empleado),
+        id_empleado: empleadoDelPedido(req),
         id_compania_envio: leerId(req.body.id_compania_envio),
         estado: validarEstado(req.body.estado),
         items

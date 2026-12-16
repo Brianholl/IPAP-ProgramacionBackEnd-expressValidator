@@ -1,8 +1,10 @@
 import express from 'express';
 import companiasEnvioControllers from '../controllers/companiasEnvioControllers.js';
 import { checkSchema } from 'express-validator';
-import { companiaEnvioValidationSchema, companiaEnvioPatchValidationSchema } from '../utils/companiasEnvioValidationSchema.js';
+import { companiaEnvioValidationSchema, companiaEnvioPatchValidationSchema, coberturaValidationSchema } from '../utils/companiasEnvioValidationSchema.js';
 import { validaDatos } from '../middleware/validaDatos.js';
+import { estadoValidationSchema, cambiarEstado } from '../utils/estado.js';
+import CompaniasEnvioModel from '../models/companiasEnvioModels.js';
 
 const router = express.Router();
 
@@ -11,6 +13,8 @@ router.post('/', checkSchema(companiaEnvioValidationSchema, ['body']), validaDat
 
 // tiene que ir antes de /:id
 router.get('/estadisticas/resumen', companiasEnvioControllers.estadisticas);
+router.put('/:id/cobertura', checkSchema(coberturaValidationSchema, ['body']), validaDatos, companiasEnvioControllers.cobertura);
+router.patch('/:id/estado', checkSchema(estadoValidationSchema, ['body']), validaDatos, cambiarEstado('Compañía de envío', CompaniasEnvioModel.actualizar));
 
 router.route('/:id')
   .get(companiasEnvioControllers.consultarDetalle)

@@ -6,14 +6,15 @@ interface FilaCategoria {
   categoria: string;
   pedidos: bigint;
   unidades: number;
-  facturado: string;
+  facturado_neto: string;
   porcentaje: string;
 }
 
 interface FilaMes {
   mes: string;
   pedidos: bigint;
-  facturado: string;
+  facturado_neto: string;
+  iva: string;
   ticket_promedio: string;
 }
 
@@ -24,7 +25,7 @@ class InformesModel {
       SELECT c.nombre                         AS categoria,
              COUNT(DISTINCT pe.id)            AS pedidos,
              SUM(pd.cantidad)                 AS unidades,
-             SUM(pd.subtotal)                 AS facturado,
+             SUM(pd.subtotal)                 AS facturado_neto,
              ROUND(SUM(pd.subtotal) * 100 / (
                SELECT SUM(pd2.subtotal)
                FROM pedidos_detalle pd2
@@ -37,13 +38,14 @@ class InformesModel {
       JOIN categorias c ON c.id = pr.id_categoria
       WHERE pe.estado <> 'Cancelado' AND pe.fecha BETWEEN ${desde} AND ${hasta}
       GROUP BY c.id, c.nombre
-      ORDER BY facturado DESC`;
+      ORDER BY facturado_neto DESC`;
 
     // ventas por mes
     const porMes = await prisma.$queryRaw<FilaMes[]>`
       SELECT DATE_FORMAT(fecha, '%Y-%m') AS mes,
              COUNT(*)                    AS pedidos,
-             SUM(total)                  AS facturado,
+             SUM(subtotal_neto)          AS facturado_neto,
+             SUM(iva)                    AS iva,
              ROUND(AVG(total), 2)        AS ticket_promedio
       FROM pedidos
       WHERE estado <> 'Cancelado' AND fecha BETWEEN ${desde} AND ${hasta}

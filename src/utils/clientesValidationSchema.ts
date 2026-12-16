@@ -1,5 +1,6 @@
 import type { Schema } from 'express-validator';
 import { camposOpcionales } from './camposOpcionales.js';
+import { domicilioValidationSchema } from './domicilioValidationSchema.js';
 
 export const clienteValidationSchema: Schema = {
   nombre: {
@@ -46,15 +47,7 @@ export const clienteValidationSchema: Schema = {
     },
     trim: true
   },
-  ciudad: {
-    notEmpty: { errorMessage: 'El campo ciudad no puede estar vacío' },
-    isString: { errorMessage: 'El campo ciudad debe ser texto' },
-    isLength: {
-      options: { max: 60 },
-      errorMessage: 'El campo ciudad puede tener hasta 60 caracteres'
-    },
-    trim: true
-  }
+  ...domicilioValidationSchema
 };
 
 export const clientePatchValidationSchema: Schema = camposOpcionales(clienteValidationSchema);

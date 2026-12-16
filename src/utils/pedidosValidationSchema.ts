@@ -16,8 +16,9 @@ export const pedidoValidationSchema: Schema = {
     isInt: { options: { min: 1 }, errorMessage: 'El id del cliente debe ser un entero positivo' },
     toInt: true
   },
+  // opcional: el empleado no lo manda (sale de su token); el admin sí
   id_empleado: {
-    notEmpty: { errorMessage: 'El id del empleado es obligatorio' },
+    optional: true,
     isInt: { options: { min: 1 }, errorMessage: 'El id del empleado debe ser un entero positivo' },
     toInt: true
   },

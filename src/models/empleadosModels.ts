@@ -1,12 +1,68 @@
 import { prisma } from '../config/prisma.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { hoy, aniosEntre } from '../utils/fechas.js';
+
+interface FilaCategoria {
+  categoria: string;
+  unidades: number;
+  facturado_neto: string;
+}
 
 class EmpleadosModel {
-  static obtenerTodos(filtros: { cargo?: string }) {
-    return prisma.empleado.findMany({
-      where: filtros.cargo ? { cargo: { contains: filtros.cargo } } : {},
-      orderBy: { id: 'asc' }
-    });
+  static obtenerTodos(filtros: { cargo?: string | undefined; incluirInactivos: boolean }) {
+    const where: Prisma.EmpleadoWhereInput = {};
+    if (!filtros.incluirInactivos) where.activo = true;
+    if (filtros.cargo) where.cargo = { contains: filtros.cargo };
+    return prisma.empleado.findMany({ where, orderBy: { id: 'asc' } });
+  }
+
+  // historial en la distribuidora: pedidos que gestionó y qué vendió de cada categoría
+  static async obtenerHistorial(id: number) {
+    const empleado = await prisma.empleado.findUnique({ where: { id } });
+    if (!empleado) return null;
+
+    const [pedidos, porEstado, vigentes, porCategoria] = await Promise.all([
+      prisma.pedido.findMany({
+        where: { id_empleado: id },
+        orderBy: { fecha: 'desc' },
+        select: { id: true, numero_factura: true, fecha: true, estado: true, total: true, cliente: { select: { nombre: true } } }
+      }),
+      prisma.pedido.groupBy({ by: ['estado'], where: { id_empleado: id }, _count: { id: true } }),
+      // lo facturado no cuenta los pedidos cancelados
+      prisma.pedido.aggregate({
+        where: { id_empleado: id, estado: { not: 'Cancelado' } },
+        _sum: { subtotal_neto: true, iva: true }
+      }),
+      prisma.$queryRaw<FilaCategoria[]>`
+        SELECT c.nombre AS categoria, SUM(pd.cantidad) AS unidades, SUM(pd.subtotal) AS facturado_neto
+        FROM pedidos_detalle pd
+        JOIN pedidos pe   ON pe.id = pd.id_pedido
+        JOIN productos pr ON pr.id = pd.id_producto
+        JOIN categorias c ON c.id = pr.id_categoria
+        WHERE pe.id_empleado = ${id} AND pe.estado <> 'Cancelado'
+        GROUP BY c.id, c.nombre
+        ORDER BY facturado_neto DESC`
+    ]);
+
+    return {
+      empleado: {
+        id: empleado.id,
+        nombre: `${empleado.nombre} ${empleado.apellido}`,
+        cargo: empleado.cargo,
+        activo: empleado.activo,
+        fecha_ingreso: empleado.fecha_ingreso,
+        antiguedad_anios: aniosEntre(empleado.fecha_ingreso, hoy()),
+        edad: aniosEntre(empleado.fecha_nacimiento, hoy())
+      },
+      resumen: {
+        pedidos: pedidos.length,
+        facturado_neto: Number(vigentes._sum.subtotal_neto ?? 0),
+        iva: Number(vigentes._sum.iva ?? 0)
+      },
+      por_estado: porEstado.map((f) => ({ estado: f.estado, pedidos: f._count.id })),
+      por_categoria: porCategoria.map((f) => ({ categoria: f.categoria, unidades: Number(f.unidades), facturado_neto: Number(f.facturado_neto) })),
+      pedidos: pedidos.map((p) => ({ ...p, cliente: p.cliente.nombre }))
+    };
   }
 
   static obtenerPorId(id: number) {

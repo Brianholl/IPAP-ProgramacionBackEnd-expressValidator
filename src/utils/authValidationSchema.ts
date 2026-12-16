@@ -27,5 +27,10 @@ export const registroValidationSchema: Schema = {
   rol: {
     optional: true,
     isIn: { options: [['admin', 'empleado']], errorMessage: 'El rol debe ser admin o empleado' }
+  },
+  id_empleado: {
+    optional: true,
+    isInt: { options: { min: 1 }, errorMessage: 'El id del empleado debe ser un entero positivo' },
+    toInt: true
   }
 };

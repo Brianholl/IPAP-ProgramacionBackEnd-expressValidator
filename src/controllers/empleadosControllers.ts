@@ -2,23 +2,18 @@ import type { Request, Response, NextFunction } from 'express';
 import EmpleadosModel from '../models/empleadosModels.js';
 import { ErrorHttp } from '../middleware/errores.js';
 import { leerId, exigirCampos, tomarCampos, camposParciales } from '../utils/validaciones.js';
+import { verInactivos } from '../utils/estado.js';
+import { convertirFechas } from '../utils/fechas.js';
 
-const CAMPOS = ['nombre', 'apellido', 'dni', 'cargo', 'email', 'telefono', 'fecha_ingreso'];
+const CAMPOS = ['nombre', 'apellido', 'dni', 'cargo', 'email', 'telefono', 'fecha_ingreso', 'fecha_nacimiento'];
 
-// prisma necesita la fecha como Date
-const convertirFecha = (datos: any) => {
-  if (datos.fecha_ingreso !== undefined) {
-    const fecha = new Date(datos.fecha_ingreso);
-    if (isNaN(fecha.getTime())) throw new ErrorHttp(400, 'fecha_ingreso no es una fecha válida (AAAA-MM-DD)');
-    datos.fecha_ingreso = fecha;
-  }
-  return datos;
-};
+// prisma necesita las fechas como Date
+const convertirFecha = (datos: any) => convertirFechas(datos, ['fecha_ingreso', 'fecha_nacimiento']);
 
 class EmpleadosController {
   async consultar(req: Request, res: Response, next: NextFunction) {
     try {
-      res.status(200).json(await EmpleadosModel.obtenerTodos({ cargo: req.query.cargo as string }));
+      res.status(200).json(await EmpleadosModel.obtenerTodos({ cargo: req.query.cargo as string | undefined, incluirInactivos: verInactivos(req) }));
     } catch (err) {
       next(err);
     }
@@ -66,6 +61,22 @@ class EmpleadosController {
     try {
       const dato = await EmpleadosModel.actualizar(leerId(req.params.id), convertirFecha(camposParciales(req.body, CAMPOS)));
       res.status(200).json({ mensaje: 'Empleado actualizado con éxito', dato });
+    } catch (err) {
+      next(err);
+    }
+  }
+
+  // GET /empleados/:id/historial
+  async historial(req: Request, res: Response, next: NextFunction) {
+    try {
+      const id = leerId(req.params.id);
+      // autorización por recurso: el admin ve cualquiera, el empleado solo el suyo
+      if (req.usuario?.rol === 'empleado' && req.usuario.idEmpleado !== id) {
+        throw new ErrorHttp(403, 'Solo podés ver tu propio historial');
+      }
+      const historial = await EmpleadosModel.obtenerHistorial(id);
+      if (!historial) throw new ErrorHttp(404, 'Empleado no encontrado');
+      res.status(200).json(historial);
     } catch (err) {
       next(err);
     }

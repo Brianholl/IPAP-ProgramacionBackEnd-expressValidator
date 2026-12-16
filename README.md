@@ -23,6 +23,7 @@ Después:
 ```bash
 npx prisma migrate resolve --applied 20261021142438_inicial
 npx prisma migrate resolve --applied 20261216120000_usuarios
+npx prisma migrate resolve --applied 20261216180000_v2_visibilidad_iva_provincias
 npx prisma generate
 npm run start:dev
 ```
@@ -51,7 +52,7 @@ Usa `morgan` para ver las peticiones en la consola y `cors`.
 - precio, stock y cantidad no pueden ser negativos (CHECK)
 - cuando se hace un pedido se descuenta el stock
 
-El diagrama está en `esquema_relacional.jpg`.
+El diagrama está en `esquema_relacional.jpg` (se edita en `esquema_relacional.drawio`).
 
 ## Endpoints
 
@@ -61,11 +62,12 @@ Salvo `GET /` y `POST /auth/login`, todos piden `Authorization: Bearer <token>` 
 Todos tienen GET, GET por id, POST, PUT, PATCH y DELETE, y `/estadisticas/resumen`.
 
 - `/categorias`
-- `/proveedores` (`?nombre=`, `/:id/productos`)
-- `/productos` (`?categoria=`, `?proveedor=`, `?precioMin=`, `?precioMax=`, `?enStock=true`, `PATCH /ajuste-precios`)
-- `/empleados` (`?cargo=`)
-- `/clientes` (`?ciudad=`, `?busqueda=`, `/:id/pedidos`)
-- `/companias-envio`
+- `/proveedores` (`?nombre=`, `?provincia=`, `/:id/productos`)
+- `/productos` (`?categoria=`, `?proveedor=`, `?precioMin=`, `?precioMax=`, `?enStock=true`, `?vencenEnDias=`, `PATCH /ajuste-precios`)
+- `/empleados` (`?cargo=`, `/:id/historial`)
+- `/clientes` (`?localidad=`, `?provincia=`, `?busqueda=`, `/:id/pedidos`)
+- `/companias-envio` (`?provincia=`, `PUT /:id/cobertura`)
+- `/provincias` (solo lectura)
 - `/pedidos` (`?estado=`, `?clienteId=`, `?empleadoId=`)
 - `/informes/ventas` (`?desde=` y `?hasta=`) es el informe con SQL puro
 
@@ -136,3 +138,17 @@ curl localhost:3000/productos -H 'Authorization: Bearer eyJ...'
 ```
 
 Los casos de seguridad son `TC-S01` a `TC-S16` en `casos_de_prueba.json`.
+
+## v2: visibilidad, IVA, vencimiento, provincias y cobertura
+
+Detalle completo (problema, cambios en la base, endpoints y reglas) en `ESPECIFICACION-v2.md`. En corto:
+
+- **Estado de visibilidad:** productos, proveedores, empleados, clientes y compañías tienen `activo`. `PATCH /<recurso>/:id/estado` con `{ "activo": false }` los inactiva sin borrar su historial. Las listas muestran solo los activos; el admin ve todos con `?incluirInactivos=true`. Nada inactivo se puede usar en un pedido nuevo.
+- **Empleados:** `fecha_nacimiento` (mayor de 18), `GET /empleados/:id/historial` (el empleado solo ve el suyo), la cuenta de un empleado inactivo no puede iniciar sesión, y el empleado carga pedidos **a su nombre** (sale del token).
+- **Productos:** `fecha_vencimiento` (no se venden vencidos, `?vencenEnDias=30`) y `alicuota_iva` (0, 10.5, 21 o 27). El precio es neto; el pedido guarda `subtotal_neto`, `iva` y `total`.
+- **Domicilio:** tabla `provincias`, y `localidad`, `codigo_postal` e `id_provincia` en clientes y proveedores (`ciudad` pasó a llamarse `localidad`).
+- **Cobertura:** qué provincias cubre cada compañía de envío. Un pedido solo puede usar una compañía que llegue a la provincia del cliente.
+
+La migración `20261216180000_v2_visibilidad_iva_provincias` está escrita a mano para no perder datos (renombra `ciudad` en vez de borrarla y completa los datos existentes antes de volver obligatorias las columnas nuevas).
+
+Los casos `TC-V01` a `TC-V49` de `casos_de_prueba.json` prueban todo esto (158 casos en total, todos verdes con la base recién importada).

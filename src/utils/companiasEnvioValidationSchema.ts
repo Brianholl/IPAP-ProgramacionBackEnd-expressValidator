@@ -30,4 +30,14 @@ export const companiaEnvioValidationSchema: Schema = {
   }
 };
 
+export const coberturaValidationSchema: Schema = {
+  provincias: {
+    isArray: { options: { min: 1 }, errorMessage: 'provincias debe ser una lista con al menos un id' }
+  },
+  'provincias.*': {
+    isInt: { options: { min: 1 }, errorMessage: 'Cada provincia debe ser un id entero positivo' },
+    toInt: true
+  }
+};
+
 export const companiaEnvioPatchValidationSchema: Schema = camposOpcionales(companiaEnvioValidationSchema);

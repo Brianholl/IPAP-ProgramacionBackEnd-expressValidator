@@ -2,13 +2,15 @@ import type { Request, Response, NextFunction } from 'express';
 import ClientesModel from '../models/clientesModels.js';
 import { ErrorHttp } from '../middleware/errores.js';
 import { leerId, exigirCampos, tomarCampos, camposParciales } from '../utils/validaciones.js';
+import { verInactivos } from '../utils/estado.js';
 
-const CAMPOS = ['nombre', 'cuit_dni', 'telefono', 'email', 'direccion', 'ciudad'];
+const CAMPOS = ['nombre', 'cuit_dni', 'telefono', 'email', 'direccion', 'localidad', 'codigo_postal', 'id_provincia'];
 
 class ClientesController {
   async consultar(req: Request, res: Response, next: NextFunction) {
     try {
-      res.status(200).json(await ClientesModel.obtenerTodos({ ciudad: req.query.ciudad as string, busqueda: req.query.busqueda as string }));
+      const { localidad, provincia, busqueda } = req.query as Record<string, string>;
+      res.status(200).json(await ClientesModel.obtenerTodos({ localidad, provincia, busqueda, incluirInactivos: verInactivos(req) }));
     } catch (err) {
       next(err);
     }

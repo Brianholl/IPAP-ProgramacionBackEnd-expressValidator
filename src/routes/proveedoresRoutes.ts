@@ -3,6 +3,8 @@ import proveedoresControllers from '../controllers/proveedoresControllers.js';
 import { checkSchema } from 'express-validator';
 import { proveedorValidationSchema, proveedorPatchValidationSchema } from '../utils/proveedoresValidationSchema.js';
 import { validaDatos } from '../middleware/validaDatos.js';
+import { estadoValidationSchema, cambiarEstado } from '../utils/estado.js';
+import ProveedoresModel from '../models/proveedoresModels.js';
 
 const router = express.Router();
 
@@ -12,6 +14,7 @@ router.post('/', checkSchema(proveedorValidationSchema, ['body']), validaDatos, 
 // tiene que ir antes de /:id
 router.get('/estadisticas/resumen', proveedoresControllers.estadisticas);
 router.get('/:id/productos', proveedoresControllers.productos);
+router.patch('/:id/estado', checkSchema(estadoValidationSchema, ['body']), validaDatos, cambiarEstado('Proveedor', ProveedoresModel.actualizar));
 
 router.route('/:id')
   .get(proveedoresControllers.consultarDetalle)

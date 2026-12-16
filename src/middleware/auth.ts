@@ -16,13 +16,14 @@ export type Rol = 'admin' | 'empleado';
 declare global {
   namespace Express {
     interface Request {
-      usuario?: { id: number; rol: Rol };
+      usuario?: { id: number; rol: Rol; idEmpleado: number | null };
     }
   }
 }
 
-export const emitirToken = (usuario: { id: number; rol: Rol }) =>
-  jwt.sign({ rol: usuario.rol }, JWT_SECRET, {
+// emp: el empleado vinculado a la cuenta (para que cada empleado cargue pedidos a su nombre)
+export const emitirToken = (usuario: { id: number; rol: Rol; id_empleado: number | null }) =>
+  jwt.sign({ rol: usuario.rol, emp: usuario.id_empleado }, JWT_SECRET, {
     ...OPCIONES,
     algorithm: 'HS256',
     subject: String(usuario.id),
@@ -41,7 +42,7 @@ export const autenticar = (req: Request, res: Response, next: NextFunction) => {
       ...OPCIONES,
       algorithms: ['HS256'] // no se acepta el alg que diga el token
     }) as jwt.JwtPayload;
-    req.usuario = { id: Number(claims.sub), rol: claims.rol };
+    req.usuario = { id: Number(claims.sub), rol: claims.rol, idEmpleado: claims.emp ?? null };
     next();
   } catch {
     res.status(401).json({ error: 'Token inválido o expirado' });

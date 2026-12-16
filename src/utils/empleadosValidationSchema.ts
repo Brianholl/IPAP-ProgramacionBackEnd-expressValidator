@@ -1,5 +1,6 @@
 import type { Schema } from 'express-validator';
 import { camposOpcionales } from './camposOpcionales.js';
+import { reglaFecha, aniosEntre, hoy } from './fechas.js';
 
 export const empleadoValidationSchema: Schema = {
   nombre: {
@@ -57,9 +58,22 @@ export const empleadoValidationSchema: Schema = {
   },
   fecha_ingreso: {
     notEmpty: { errorMessage: 'El campo fecha de ingreso no puede estar vacío' },
-    matches: {
-      options: /^\d{4}-\d{2}-\d{2}$/,
-      errorMessage: 'El campo fecha de ingreso debe tener formato AAAA-MM-DD'
+    ...reglaFecha('fecha de ingreso')
+  },
+  fecha_nacimiento: {
+    notEmpty: { errorMessage: 'El campo fecha de nacimiento no puede estar vacío' },
+    ...reglaFecha('fecha de nacimiento'),
+    custom: {
+      options: (valor: string, { req }) => {
+        const nacimiento = new Date(valor);
+        if (isNaN(nacimiento.getTime())) return true; // el formato ya lo marca reglaFecha
+        if (aniosEntre(nacimiento, hoy()) < 18) throw new Error('El empleado tiene que ser mayor de 18 años');
+        // si en el mismo body viene la fecha de ingreso, tiene que ser posterior
+        if (req.body.fecha_ingreso && valor >= req.body.fecha_ingreso) {
+          throw new Error('La fecha de nacimiento tiene que ser anterior a la de ingreso');
+        }
+        return true;
+      }
     }
   }
 };

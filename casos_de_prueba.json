@@ -1,7 +1,7 @@
 {
   "titulo": "Casos de prueba funcionales - API Distribuidora (TypeScript + Prisma)",
   "materia": "Programación Backend",
-  "trabajoPractico": "TP N° 6 - Implementación de TypeScript y ORM Prisma",
+  "trabajoPractico": "TP Final - Distribuidora (v2: visibilidad, IVA, vencimiento, provincias y cobertura)",
   "alumno": "Brian Iván Hollweg",
   "descripcion": "Correr en orden con la base recién importada (incluye los usuarios admin y empleado). Los POST crean datos que se usan después y al final se borran.",
   "baseUrl": "http://localhost:3055",
@@ -411,7 +411,10 @@
         "telefono": "011-4000-1234",
         "email": "ventas@bimbo.com.ar",
         "direccion": "Av. Gral. Paz 5000",
-        "cuit": "30-60001122-7"
+        "cuit": "30-60001122-7",
+        "localidad": "Villa Adelina",
+        "codigo_postal": "B1607ABC",
+        "id_provincia": 1
       },
       "estadoEsperado": 201
     },
@@ -454,7 +457,10 @@
         "telefono": "011-4000-1234",
         "email": "ventas@bimbo.com.ar",
         "direccion": "Av. Gral. Paz 5000",
-        "cuit": "30-60001122-7"
+        "cuit": "30-60001122-7",
+        "localidad": "Villa Adelina",
+        "codigo_postal": "B1607ABC",
+        "id_provincia": 1
       },
       "estadoEsperado": 200
     },
@@ -529,7 +535,9 @@
         "precio": 3200,
         "stock": 40,
         "id_categoria": 6,
-        "id_proveedor": 6
+        "id_proveedor": 6,
+        "alicuota_iva": 10.5,
+        "fecha_vencimiento": "2027-01-15"
       },
       "estadoEsperado": 201
     },
@@ -574,7 +582,9 @@
         "precio": 3350,
         "stock": 35,
         "id_categoria": 6,
-        "id_proveedor": 6
+        "id_proveedor": 6,
+        "alicuota_iva": 10.5,
+        "fecha_vencimiento": "2027-01-20"
       },
       "estadoEsperado": 200
     },
@@ -669,7 +679,8 @@
         "cargo": "Vendedor de Zona",
         "email": "ctevez@distribuidora.com",
         "telefono": "011-5555-1005",
-        "fecha_ingreso": "2025-02-03"
+        "fecha_ingreso": "2025-02-03",
+        "fecha_nacimiento": "1984-02-05"
       },
       "estadoEsperado": 201
     },
@@ -720,7 +731,8 @@
         "cargo": "Preventista Mayorista",
         "email": "ctevez@distribuidora.com",
         "telefono": "011-5555-1005",
-        "fecha_ingreso": "2025-02-03"
+        "fecha_ingreso": "2025-02-03",
+        "fecha_nacimiento": "1984-02-05"
       },
       "estadoEsperado": 200
     },
@@ -746,9 +758,9 @@
     {
       "id": "TC-51",
       "categoria": "Clientes",
-      "descripcion": "Filtrar por ciudad",
+      "descripcion": "Filtrar por localidad",
       "metodo": "GET",
-      "endpoint": "/clientes?ciudad=quilmes",
+      "endpoint": "/clientes?localidad=quilmes",
       "estadoEsperado": 200
     },
     {
@@ -795,7 +807,9 @@
         "telefono": "011-4311-2233",
         "email": "maxi24@gmail.com",
         "direccion": "Corrientes 1500",
-        "ciudad": "CABA"
+        "localidad": "CABA",
+        "codigo_postal": "C1042AAB",
+        "id_provincia": 2
       },
       "estadoEsperado": 201
     },
@@ -826,18 +840,22 @@
         "telefono": "011-4311-2233",
         "email": "maxi24@gmail.com",
         "direccion": "Corrientes 1550",
-        "ciudad": "CABA"
+        "localidad": "CABA",
+        "codigo_postal": "C1042AAB",
+        "id_provincia": 2
       },
       "estadoEsperado": 200
     },
     {
       "id": "TC-59",
       "categoria": "Clientes",
-      "descripcion": "Cambiar solo la ciudad (PATCH)",
+      "descripcion": "Cambiar solo el domicilio (PATCH)",
       "metodo": "PATCH",
       "endpoint": "/clientes/6",
       "body": {
-        "ciudad": "Lanús"
+        "localidad": "Lanús",
+        "codigo_postal": "1824",
+        "id_provincia": 1
       },
       "estadoEsperado": 200
     },
@@ -948,6 +966,20 @@
       "descripcion": "Totales por estado",
       "metodo": "GET",
       "endpoint": "/pedidos/estadisticas/resumen",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-71A",
+      "categoria": "Compañías de Envío",
+      "descripcion": "Cobertura de la compañía nueva (CABA y Buenos Aires), necesaria para el pedido siguiente",
+      "metodo": "PUT",
+      "endpoint": "/companias-envio/4/cobertura",
+      "body": {
+        "provincias": [
+          1,
+          2
+        ]
+      },
       "estadoEsperado": 200
     },
     {
@@ -1177,6 +1209,635 @@
       "metodo": "DELETE",
       "endpoint": "/categorias/999",
       "estadoEsperado": 404
+    },
+    {
+      "id": "TC-V01",
+      "categoria": "v2 Provincias",
+      "descripcion": "Listar las 24 provincias",
+      "metodo": "GET",
+      "endpoint": "/provincias",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V02",
+      "categoria": "v2 Vencimiento",
+      "descripcion": "Productos que vencen en los próximos 30 días (o ya vencidos)",
+      "metodo": "GET",
+      "endpoint": "/productos?vencenEnDias=30",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V03",
+      "categoria": "v2 Vencimiento",
+      "descripcion": "Días inválidos",
+      "metodo": "GET",
+      "endpoint": "/productos?vencenEnDias=abc",
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V04",
+      "categoria": "v2 Vencimiento",
+      "descripcion": "Fecha de vencimiento inexistente (30 de febrero)",
+      "metodo": "POST",
+      "endpoint": "/productos",
+      "body": {
+        "nombre": "X",
+        "precio": 10,
+        "fecha_vencimiento": "2027-02-30",
+        "id_categoria": 1,
+        "id_proveedor": 1
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V05",
+      "categoria": "v2 Vencimiento",
+      "descripcion": "No se puede vender un producto vencido (alfajor, venció el 2026-12-10)",
+      "metodo": "POST",
+      "endpoint": "/pedidos",
+      "body": {
+        "numero_factura": "FAC-V-0001",
+        "id_cliente": 1,
+        "id_empleado": 2,
+        "id_compania_envio": 1,
+        "items": [
+          {
+            "id_producto": 10,
+            "cantidad": 1
+          }
+        ]
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V06",
+      "categoria": "v2 IVA",
+      "descripcion": "Alícuota de IVA inválida (15%)",
+      "metodo": "POST",
+      "endpoint": "/productos",
+      "body": {
+        "nombre": "X",
+        "precio": 10,
+        "alicuota_iva": 15,
+        "id_categoria": 1,
+        "id_proveedor": 1
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V07",
+      "categoria": "v2 IVA",
+      "descripcion": "Pedido con IVA del 10,5% y del 21% (ver subtotal_neto, iva y total en la respuesta)",
+      "metodo": "POST",
+      "endpoint": "/pedidos",
+      "body": {
+        "numero_factura": "FAC-V-0002",
+        "id_cliente": 1,
+        "id_empleado": 2,
+        "id_compania_envio": 1,
+        "items": [
+          {
+            "id_producto": 8,
+            "cantidad": 10
+          },
+          {
+            "id_producto": 2,
+            "cantidad": 5
+          }
+        ]
+      },
+      "estadoEsperado": 201
+    },
+    {
+      "id": "TC-V08",
+      "categoria": "v2 Cobertura",
+      "descripcion": "Logística Urbana pasa a cubrir solo CABA",
+      "metodo": "PUT",
+      "endpoint": "/companias-envio/2/cobertura",
+      "body": {
+        "provincias": [
+          2
+        ]
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V09",
+      "categoria": "v2 Cobertura",
+      "descripcion": "Pedido de un cliente de Buenos Aires con una compañía que no llega",
+      "metodo": "POST",
+      "endpoint": "/pedidos",
+      "body": {
+        "numero_factura": "FAC-V-0003",
+        "id_cliente": 1,
+        "id_empleado": 2,
+        "id_compania_envio": 2,
+        "items": [
+          {
+            "id_producto": 9,
+            "cantidad": 1
+          }
+        ]
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V10",
+      "categoria": "v2 Cobertura",
+      "descripcion": "Se restaura la cobertura (CABA y Buenos Aires)",
+      "metodo": "PUT",
+      "endpoint": "/companias-envio/2/cobertura",
+      "body": {
+        "provincias": [
+          1,
+          2
+        ]
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V11",
+      "categoria": "v2 Cobertura",
+      "descripcion": "Provincia inexistente en la cobertura",
+      "metodo": "PUT",
+      "endpoint": "/companias-envio/2/cobertura",
+      "body": {
+        "provincias": [
+          99
+        ]
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V12",
+      "categoria": "v2 Cobertura",
+      "descripcion": "Cobertura de una compañía inexistente",
+      "metodo": "PUT",
+      "endpoint": "/companias-envio/999/cobertura",
+      "body": {
+        "provincias": [
+          1
+        ]
+      },
+      "estadoEsperado": 404
+    },
+    {
+      "id": "TC-V13",
+      "categoria": "v2 Cobertura",
+      "descripcion": "Lista vacía de provincias",
+      "metodo": "PUT",
+      "endpoint": "/companias-envio/2/cobertura",
+      "body": {
+        "provincias": []
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V14",
+      "categoria": "v2 Cobertura",
+      "descripcion": "Compañías que llegan a Córdoba",
+      "metodo": "GET",
+      "endpoint": "/companias-envio?provincia=6",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V15",
+      "categoria": "v2 Cobertura",
+      "descripcion": "Detalle de una compañía con su cobertura",
+      "metodo": "GET",
+      "endpoint": "/companias-envio/3",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V16",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "activo con un valor que no es booleano",
+      "metodo": "PATCH",
+      "endpoint": "/productos/2/estado",
+      "body": {
+        "activo": "no"
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V17",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "Inactivar un producto",
+      "metodo": "PATCH",
+      "endpoint": "/productos/2/estado",
+      "body": {
+        "activo": false
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V18",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "El producto inactivo se sigue viendo por id",
+      "metodo": "GET",
+      "endpoint": "/productos/2",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V19",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "No se puede vender un producto inactivo",
+      "metodo": "POST",
+      "endpoint": "/pedidos",
+      "body": {
+        "numero_factura": "FAC-V-0004",
+        "id_cliente": 1,
+        "id_empleado": 2,
+        "id_compania_envio": 1,
+        "items": [
+          {
+            "id_producto": 2,
+            "cantidad": 1
+          }
+        ]
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V20",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "Reactivar el producto",
+      "metodo": "PATCH",
+      "endpoint": "/productos/2/estado",
+      "body": {
+        "activo": true
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V21",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "El empleado no puede inactivar clientes",
+      "metodo": "PATCH",
+      "endpoint": "/clientes/1/estado",
+      "headers": {
+        "Authorization": "Bearer {{tokenEmpleado}}"
+      },
+      "body": {
+        "activo": false
+      },
+      "estadoEsperado": 403
+    },
+    {
+      "id": "TC-V22",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "El empleado no puede inactivar proveedores",
+      "metodo": "PATCH",
+      "endpoint": "/proveedores/5/estado",
+      "headers": {
+        "Authorization": "Bearer {{tokenEmpleado}}"
+      },
+      "body": {
+        "activo": false
+      },
+      "estadoEsperado": 403
+    },
+    {
+      "id": "TC-V23",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "Borrar un empleado con pedidos: 400 y sugiere inactivarlo",
+      "metodo": "DELETE",
+      "endpoint": "/empleados/2",
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V24",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "Inactivar un proveedor",
+      "metodo": "PATCH",
+      "endpoint": "/proveedores/4/estado",
+      "body": {
+        "activo": false
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V25",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "La lista normal no lo muestra",
+      "metodo": "GET",
+      "endpoint": "/proveedores",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V26",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "El admin lo ve con ?incluirInactivos=true",
+      "metodo": "GET",
+      "endpoint": "/proveedores?incluirInactivos=true",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V27",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "No se puede crear un producto de un proveedor inactivo",
+      "metodo": "POST",
+      "endpoint": "/productos",
+      "body": {
+        "nombre": "Yogur",
+        "precio": 900,
+        "id_categoria": 3,
+        "id_proveedor": 4
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V28",
+      "categoria": "v2 Visibilidad",
+      "descripcion": "Reactivar el proveedor",
+      "metodo": "PATCH",
+      "endpoint": "/proveedores/4/estado",
+      "body": {
+        "activo": true
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V29",
+      "categoria": "v2 Empleados",
+      "descripcion": "Empleado menor de 18 años",
+      "metodo": "POST",
+      "endpoint": "/empleados",
+      "body": {
+        "nombre": "Joven",
+        "apellido": "Prueba",
+        "dni": "50111222",
+        "cargo": "Cadete",
+        "email": "joven@distribuidora.com",
+        "telefono": "1",
+        "fecha_ingreso": "2026-01-10",
+        "fecha_nacimiento": "2015-01-01"
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V30",
+      "categoria": "v2 Empleados",
+      "descripcion": "Fecha de nacimiento posterior a la de ingreso",
+      "metodo": "POST",
+      "endpoint": "/empleados",
+      "body": {
+        "nombre": "Raro",
+        "apellido": "Prueba",
+        "dni": "50111223",
+        "cargo": "Cadete",
+        "email": "raro@distribuidora.com",
+        "telefono": "1",
+        "fecha_ingreso": "2000-01-01",
+        "fecha_nacimiento": "2000-05-05"
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V31",
+      "categoria": "v2 Empleados",
+      "descripcion": "Historial de un empleado (admin)",
+      "metodo": "GET",
+      "endpoint": "/empleados/2/historial",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V32",
+      "categoria": "v2 Empleados",
+      "descripcion": "El empleado ve su propio historial",
+      "metodo": "GET",
+      "endpoint": "/empleados/3/historial",
+      "headers": {
+        "Authorization": "Bearer {{tokenEmpleado}}"
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V33",
+      "categoria": "v2 Empleados",
+      "descripcion": "El empleado no puede ver el historial de otro",
+      "metodo": "GET",
+      "endpoint": "/empleados/2/historial",
+      "headers": {
+        "Authorization": "Bearer {{tokenEmpleado}}"
+      },
+      "estadoEsperado": 403
+    },
+    {
+      "id": "TC-V34",
+      "categoria": "v2 Empleados",
+      "descripcion": "Historial de un empleado inexistente",
+      "metodo": "GET",
+      "endpoint": "/empleados/999/historial",
+      "estadoEsperado": 404
+    },
+    {
+      "id": "TC-V35",
+      "categoria": "v2 Pedido propio",
+      "descripcion": "El empleado intenta cargar un pedido a nombre de otro",
+      "metodo": "POST",
+      "endpoint": "/pedidos",
+      "headers": {
+        "Authorization": "Bearer {{tokenEmpleado}}"
+      },
+      "body": {
+        "numero_factura": "FAC-V-0005",
+        "id_cliente": 2,
+        "id_empleado": 2,
+        "id_compania_envio": 1,
+        "items": [
+          {
+            "id_producto": 9,
+            "cantidad": 1
+          }
+        ]
+      },
+      "estadoEsperado": 403
+    },
+    {
+      "id": "TC-V36",
+      "categoria": "v2 Pedido propio",
+      "descripcion": "El empleado carga un pedido sin id_empleado: queda a su nombre",
+      "metodo": "POST",
+      "endpoint": "/pedidos",
+      "headers": {
+        "Authorization": "Bearer {{tokenEmpleado}}"
+      },
+      "body": {
+        "numero_factura": "FAC-V-0006",
+        "id_cliente": 2,
+        "id_compania_envio": 1,
+        "items": [
+          {
+            "id_producto": 9,
+            "cantidad": 1
+          }
+        ]
+      },
+      "estadoEsperado": 201
+    },
+    {
+      "id": "TC-V37",
+      "categoria": "v2 Pedido propio",
+      "descripcion": "El admin tiene que indicar el empleado",
+      "metodo": "POST",
+      "endpoint": "/pedidos",
+      "body": {
+        "numero_factura": "FAC-V-0007",
+        "id_cliente": 1,
+        "id_compania_envio": 1,
+        "items": [
+          {
+            "id_producto": 9,
+            "cantidad": 1
+          }
+        ]
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V38",
+      "categoria": "v2 Empleados",
+      "descripcion": "Inactivar al empleado 3 (el de la cuenta empleado@)",
+      "metodo": "PATCH",
+      "endpoint": "/empleados/3/estado",
+      "body": {
+        "activo": false
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V39",
+      "categoria": "v2 Empleados",
+      "descripcion": "Su cuenta ya no puede iniciar sesión",
+      "metodo": "POST",
+      "endpoint": "/auth/login",
+      "headers": {},
+      "body": {
+        "email": "empleado@distribuidora.com",
+        "password": "Empleado-2026!"
+      },
+      "estadoEsperado": 403
+    },
+    {
+      "id": "TC-V40",
+      "categoria": "v2 Empleados",
+      "descripcion": "No se le pueden asignar pedidos nuevos",
+      "metodo": "POST",
+      "endpoint": "/pedidos",
+      "body": {
+        "numero_factura": "FAC-V-0008",
+        "id_cliente": 1,
+        "id_empleado": 3,
+        "id_compania_envio": 1,
+        "items": [
+          {
+            "id_producto": 9,
+            "cantidad": 1
+          }
+        ]
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V41",
+      "categoria": "v2 Empleados",
+      "descripcion": "La lista de empleados no lo muestra",
+      "metodo": "GET",
+      "endpoint": "/empleados",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V42",
+      "categoria": "v2 Empleados",
+      "descripcion": "Reactivar al empleado",
+      "metodo": "PATCH",
+      "endpoint": "/empleados/3/estado",
+      "body": {
+        "activo": true
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V43",
+      "categoria": "v2 Empleados",
+      "descripcion": "Vuelve a poder iniciar sesión",
+      "metodo": "POST",
+      "endpoint": "/auth/login",
+      "headers": {},
+      "body": {
+        "email": "empleado@distribuidora.com",
+        "password": "Empleado-2026!"
+      },
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V44",
+      "categoria": "v2 Domicilio",
+      "descripcion": "Clientes de CABA (provincia por id)",
+      "metodo": "GET",
+      "endpoint": "/clientes?provincia=2",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V45",
+      "categoria": "v2 Domicilio",
+      "descripcion": "Proveedores de Córdoba (provincia por nombre)",
+      "metodo": "GET",
+      "endpoint": "/proveedores?provincia=córdoba",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V46",
+      "categoria": "v2 Domicilio",
+      "descripcion": "Código postal con formato inválido",
+      "metodo": "POST",
+      "endpoint": "/clientes",
+      "body": {
+        "nombre": "X",
+        "cuit_dni": "20-1",
+        "telefono": "1",
+        "email": "x@x.com",
+        "direccion": "X 1",
+        "localidad": "X",
+        "codigo_postal": "12",
+        "id_provincia": 1
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V47",
+      "categoria": "v2 Domicilio",
+      "descripcion": "Provincia inexistente",
+      "metodo": "POST",
+      "endpoint": "/clientes",
+      "body": {
+        "nombre": "X",
+        "cuit_dni": "20-2",
+        "telefono": "1",
+        "email": "x@x.com",
+        "direccion": "X 1",
+        "localidad": "X",
+        "codigo_postal": "1234",
+        "id_provincia": 99
+      },
+      "estadoEsperado": 400
+    },
+    {
+      "id": "TC-V48",
+      "categoria": "v2 Limpieza",
+      "descripcion": "Borrar el pedido de prueba con IVA (id 7)",
+      "metodo": "DELETE",
+      "endpoint": "/pedidos/7",
+      "estadoEsperado": 200
+    },
+    {
+      "id": "TC-V49",
+      "categoria": "v2 Limpieza",
+      "descripcion": "Borrar el pedido cargado por el empleado (id 8)",
+      "metodo": "DELETE",
+      "endpoint": "/pedidos/8",
+      "estadoEsperado": 200
     }
   ]
 }

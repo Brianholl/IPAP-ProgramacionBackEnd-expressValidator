@@ -24,7 +24,9 @@ export const manejoErrores = (err: any, req: Request, res: Response, next: NextF
       case 'P2002':
         return res.status(400).json({ error: 'Ya existe un registro con esos datos únicos.' });
       case 'P2003':
-        return res.status(400).json({ error: 'Error de integridad: el id relacionado no existe o el registro tiene datos asociados.' });
+        return res.status(400).json({
+          error: 'Error de integridad: el id relacionado no existe o el registro tiene datos asociados. Si tiene historial, inactivalo con PATCH /:id/estado.'
+        });
       case 'P2025':
         return res.status(404).json({ error: 'El registro no existe.' });
     }

@@ -1,5 +1,6 @@
 import type { Schema } from 'express-validator';
 import { camposOpcionales } from './camposOpcionales.js';
+import { domicilioValidationSchema } from './domicilioValidationSchema.js';
 
 export const proveedorValidationSchema: Schema = {
   nombre_empresa: {
@@ -54,7 +55,8 @@ export const proveedorValidationSchema: Schema = {
       errorMessage: 'El campo CUIT puede tener hasta 20 caracteres'
     },
     trim: true
-  }
+  },
+  ...domicilioValidationSchema
 };
 
 export const proveedorPatchValidationSchema: Schema = camposOpcionales(proveedorValidationSchema);

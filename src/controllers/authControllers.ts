@@ -17,6 +17,8 @@ class AuthController {
       const usuario = await UsuariosModel.obtenerPorEmail(email);
       const coincide = await bcrypt.compare(password, usuario?.password_hash ?? HASH_FALSO);
       if (!usuario || !coincide) throw new ErrorHttp(401, 'Credenciales inválidas');
+      // el empleado inactivo no entra (se chequea después de la contraseña, así no se revela nada)
+      if (usuario.empleado && !usuario.empleado.activo) throw new ErrorHttp(403, 'La cuenta está inactiva');
 
       res.status(200).json({ token: emitirToken(usuario), rol: usuario.rol });
     } catch (err) {
@@ -26,9 +28,10 @@ class AuthController {
 
   async registro(req: Request, res: Response, next: NextFunction) {
     try {
-      const { email, password, rol } = req.body;
+      const { email, password, rol, id_empleado } = req.body;
       const password_hash = await bcrypt.hash(password, RONDAS_BCRYPT);
-      const nuevo = await UsuariosModel.crear({ email, password_hash, rol });
+      // id_empleado inexistente -> FK (400); ya vinculado a otra cuenta -> único (400)
+      const nuevo = await UsuariosModel.crear({ email, password_hash, rol, id_empleado });
       res.status(201).json({ mensaje: 'Usuario creado con éxito', dato: nuevo });
     } catch (err) {
       next(err);

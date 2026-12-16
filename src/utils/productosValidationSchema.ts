@@ -1,5 +1,8 @@
 import type { Schema } from 'express-validator';
 import { camposOpcionales } from './camposOpcionales.js';
+import { reglaFecha } from './fechas.js';
+
+export const ALICUOTAS_IVA = [0, 10.5, 21, 27];
 
 export const productoValidationSchema: Schema = {
   nombre: {
@@ -30,6 +33,17 @@ export const productoValidationSchema: Schema = {
       errorMessage: 'El campo stock debe ser un entero mayor o igual a 0'
     },
     toInt: true
+  },
+  // el precio es neto; la alícuota decide cuánto IVA se suma en el pedido
+  alicuota_iva: {
+    optional: true,
+    isIn: { options: [ALICUOTAS_IVA.map(String)], errorMessage: 'La alícuota de IVA debe ser 0, 10.5, 21 o 27' },
+    toFloat: true
+  },
+  // null = producto no perecedero
+  fecha_vencimiento: {
+    optional: { options: { values: 'null' } },
+    ...reglaFecha('fecha de vencimiento')
   },
   id_categoria: {
     notEmpty: { errorMessage: 'El campo id de la categoría no puede estar vacío' },

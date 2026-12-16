@@ -1,5 +1,6 @@
 import { prisma } from '../config/prisma.js';
 import type { Prisma } from '../generated/prisma/client.js';
+import { hoy, sumarDias } from '../utils/fechas.js';
 
 export interface FiltrosProductos {
   categoria?: string;
@@ -7,6 +8,8 @@ export interface FiltrosProductos {
   precioMin?: string;
   precioMax?: string;
   enStock?: string;
+  vencenEnDias?: number | undefined;
+  incluirInactivos?: boolean;
 }
 
 const relaciones = {
@@ -36,6 +39,13 @@ class ProductosModel {
       };
     }
     if (filtros.enStock === 'true') where.stock = { gt: 0 };
+    if (!filtros.incluirInactivos) where.activo = true;
+
+    // próximos a vencer (incluye los ya vencidos), los más urgentes primero
+    if (filtros.vencenEnDias !== undefined) {
+      where.fecha_vencimiento = { lte: sumarDias(hoy(), filtros.vencenEnDias) };
+      return prisma.producto.findMany({ where, include: relaciones, orderBy: { fecha_vencimiento: 'asc' } });
+    }
 
     return prisma.producto.findMany({ where, include: relaciones, orderBy: { id: 'asc' } });
   }

@@ -10,6 +10,7 @@ import companiasEnvioRoutes from './routes/companiasEnvioRoutes.js';
 import pedidosRoutes from './routes/pedidosRoutes.js';
 import informesRoutes from './routes/informesRoutes.js';
 import authRoutes from './routes/authRoutes.js';
+import provinciasRoutes from './routes/provinciasRoutes.js';
 import { manejoErrores, rutaNoEncontrada } from './middleware/errores.js';
 import { autenticar, permitirRoles, soloAdminModifica } from './middleware/auth.js';
 
@@ -26,7 +27,7 @@ app.use(cors());
 app.get('/', (req, res) => {
   res.json({
     mensaje: 'API Distribuidora - TP6 TypeScript y Prisma',
-    recursos: ['/categorias', '/proveedores', '/productos', '/empleados', '/clientes', '/companias-envio', '/pedidos', '/informes/ventas'],
+    recursos: ['/categorias', '/proveedores', '/productos', '/empleados', '/clientes', '/companias-envio', '/pedidos', '/informes/ventas', '/provincias'],
     auth: 'POST /auth/login devuelve el token; mandarlo como Authorization: Bearer <token>'
   });
 });
@@ -44,6 +45,7 @@ app.use('/companias-envio', autenticar, soloAdminModifica, companiasEnvioRoutes)
 app.use('/clientes', autenticar, clientesRoutes);
 app.use('/pedidos', autenticar, pedidosRoutes);
 app.use('/informes', autenticar, permitirRoles('admin'), informesRoutes);
+app.use('/provincias', autenticar, provinciasRoutes);
 
 app.use(rutaNoEncontrada);
 app.use(manejoErrores);

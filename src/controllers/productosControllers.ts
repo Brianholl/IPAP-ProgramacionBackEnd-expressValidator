@@ -2,8 +2,21 @@ import type { Request, Response, NextFunction } from 'express';
 import ProductosModel, { type FiltrosProductos } from '../models/productosModels.js';
 import { ErrorHttp } from '../middleware/errores.js';
 import { leerId, exigirCampos, tomarCampos, camposParciales } from '../utils/validaciones.js';
+import { verInactivos } from '../utils/estado.js';
+import { convertirFechas } from '../utils/fechas.js';
+import ProveedoresModel from '../models/proveedoresModels.js';
 
-const CAMPOS = ['nombre', 'descripcion', 'precio', 'stock', 'id_categoria', 'id_proveedor'];
+const CAMPOS = ['nombre', 'descripcion', 'precio', 'stock', 'alicuota_iva', 'fecha_vencimiento', 'id_categoria', 'id_proveedor'];
+
+// fechas a Date y, si se elige proveedor, que esté activo
+const prepararDatos = async (datos: any) => {
+  validarNumeros(convertirFechas(datos, ['fecha_vencimiento']));
+  if (datos.id_proveedor !== undefined) {
+    const proveedor = await ProveedoresModel.obtenerPorId(leerId(datos.id_proveedor));
+    if (proveedor && !proveedor.activo) throw new ErrorHttp(400, `El proveedor "${proveedor.nombre_empresa}" está inactivo`);
+  }
+  return datos;
+};
 
 const validarNumeros = (datos: any) => {
   if (datos.precio !== undefined && (isNaN(Number(datos.precio)) || Number(datos.precio) < 0)) {
@@ -18,7 +31,17 @@ const validarNumeros = (datos: any) => {
 class ProductosController {
   async consultar(req: Request, res: Response, next: NextFunction) {
     try {
-      res.status(200).json(await ProductosModel.obtenerTodos(req.query as FiltrosProductos));
+      const { vencenEnDias } = req.query;
+      if (vencenEnDias !== undefined && !/^\d+$/.test(String(vencenEnDias))) {
+        throw new ErrorHttp(400, 'vencenEnDias debe ser un número entero de días (0 o más)');
+      }
+      res.status(200).json(
+        await ProductosModel.obtenerTodos({
+          ...(req.query as FiltrosProductos),
+          vencenEnDias: vencenEnDias === undefined ? undefined : Number(vencenEnDias),
+          incluirInactivos: verInactivos(req)
+        })
+      );
     } catch (err) {
       next(err);
     }
@@ -45,7 +68,7 @@ class ProductosController {
   async ingresar(req: Request, res: Response, next: NextFunction) {
     try {
       exigirCampos(req.body, ['nombre', 'precio', 'id_categoria', 'id_proveedor']);
-      const nuevo = await ProductosModel.crear(validarNumeros(tomarCampos(req.body, CAMPOS)));
+      const nuevo = await ProductosModel.crear(await prepararDatos(tomarCampos(req.body, CAMPOS)));
       res.status(201).json({ mensaje: 'Producto creado con éxito', dato: nuevo });
     } catch (err) {
       next(err);
@@ -55,7 +78,7 @@ class ProductosController {
   async actualizar(req: Request, res: Response, next: NextFunction) {
     try {
       exigirCampos(req.body, ['nombre', 'precio', 'id_categoria', 'id_proveedor']);
-      const dato = await ProductosModel.actualizar(leerId(req.params.id), validarNumeros(tomarCampos(req.body, CAMPOS)));
+      const dato = await ProductosModel.actualizar(leerId(req.params.id), await prepararDatos(tomarCampos(req.body, CAMPOS)));
       res.status(200).json({ mensaje: 'Producto actualizado con éxito', dato });
     } catch (err) {
       next(err);
@@ -64,7 +87,7 @@ class ProductosController {
 
   async actualizarParcial(req: Request, res: Response, next: NextFunction) {
     try {
-      const dato = await ProductosModel.actualizar(leerId(req.params.id), validarNumeros(camposParciales(req.body, CAMPOS)));
+      const dato = await ProductosModel.actualizar(leerId(req.params.id), await prepararDatos(camposParciales(req.body, CAMPOS)));
       res.status(200).json({ mensaje: 'Producto actualizado con éxito', dato });
     } catch (err) {
       next(err);

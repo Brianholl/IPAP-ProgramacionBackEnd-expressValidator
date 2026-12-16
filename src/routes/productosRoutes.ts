@@ -4,6 +4,8 @@ import { checkSchema } from 'express-validator';
 import { productoValidationSchema, productoPatchValidationSchema } from '../utils/productosValidationSchema.js';
 import { ajustePreciosValidationSchema } from '../utils/pedidosValidationSchema.js';
 import { validaDatos } from '../middleware/validaDatos.js';
+import { estadoValidationSchema, cambiarEstado } from '../utils/estado.js';
+import ProductosModel from '../models/productosModels.js';
 
 const router = express.Router();
 
@@ -13,6 +15,8 @@ router.post('/', checkSchema(productoValidationSchema, ['body']), validaDatos, p
 // tiene que ir antes de /:id
 router.get('/estadisticas/resumen', productosControllers.estadisticas);
 router.patch('/ajuste-precios', checkSchema(ajustePreciosValidationSchema, ['body']), validaDatos, productosControllers.ajustarPrecios);
+
+router.patch('/:id/estado', checkSchema(estadoValidationSchema, ['body']), validaDatos, cambiarEstado('Producto', ProductosModel.actualizar));
 
 router.route('/:id')
   .get(productosControllers.consultarDetalle)
